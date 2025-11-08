@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>⚠ SYSTEM HACKED</title>
+<style>
+  :root{
+    --bg:#060606;
+    --red:#ff2b2b;
+    --muted:#bdbdbd;
+    --glass: rgba(0,0,0,0.6);
+  }
+  html,body { height:100%; margin:0; font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Noto Mono", monospace; background: radial-gradient(circle at 30% 10%, #0b0b0b 0%, #050505 60%), var(--bg); color:#fff; overflow:hidden; }
+  /* scanlines + grain */
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none;
+    background-image:
+      repeating-linear-gradient(180deg, rgba(255,255,255,0.01) 0px, rgba(255,255,255,0.01) 1px, rgba(0,0,0,0.03) 2px),
+      radial-gradient(circle at 70% 20%, rgba(255,0,0,0.03), transparent 10%);
+    mix-blend-mode:overlay; opacity:0.9;
+  }
+
+  .center { height:100%; display:grid; place-items:center; gap:18px; padding:28px; box-sizing:border-box; }
+  .panel {
+    width:min(1100px,96%); border-radius:12px; padding:28px; background: linear-gradient(180deg, rgba(20,0,0,0.35), rgba(0,0,0,0.5)); box-shadow:0 30px 80px rgba(0,0,0,0.8); position:relative; overflow:hidden;
+    border:1px solid rgba(255,0,0,0.06);
+  }
+
+  h1 {
+    font-size: clamp(28px, 5vw, 46px);
+    margin:0 0 8px 0; letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--red);
+    position:relative;
+    filter: drop-shadow(0 10px 30px rgba(255,0,0,0.06));
+  }
+  /* glitch effect */
+  .glitch {
+    position:relative;
+    display:inline-block;
+    animation:shake 4s infinite linear;
+  }
+  .glitch::before, .glitch::after{
+    content:attr(data-text);
+    position:absolute; left:0; top:0; width:100%;
+    clip-path: inset(0 0 0 0);
+    opacity:0.8;
+  }
+  .glitch::before { color:#ff6b6b; transform:translateX(-6px) skewX(-6deg); mix-blend-mode:screen; }
+  .glitch::after  { color:#ffb86b; transform:translateX(6px) skewX(6deg); mix-blend-mode:overlay; animation:glitchSplit 1.8s infinite; }
+
+  @keyframes glitchSplit {
+    0%{ clip-path: inset(0 0 80% 0); transform:translate(6px,0) skewX(6deg); }
+    20%{ clip-path: inset(40% 0 0 0); transform:translate(-4px,-2px) skewX(-3deg); }
+    40%{ clip-path: inset(0 0 60% 0); transform:translate(2px,1px) skewX(2deg); }
+    60%{ clip-path: inset(10% 0 10% 0); transform:translate(-6px,0) skewX(-6deg); }
+    100%{ clip-path: inset(0 0 0 0); transform:translate(6px,0) skewX(6deg); }
+  }
+  @keyframes shake {
+    0% { transform: translateX(0); }
+    10% { transform: translateX(-1px); }
+    20% { transform: translateX(1px); }
+    30% { transform: translateX(-1px); }
+    100% { transform: translateX(0); }
+  }
+
+  .status-row{ display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:12px; }
+  .meta { color:var(--muted); font-size:13px; }
+  .progress-wrap { width:100%; background:#111; border-radius:10px; padding:10px; display:flex; gap:12px; align-items:center; }
+  .progress { flex:1; height:14px; background:#171717; border-radius:8px; overflow:hidden; border:1px solid rgba(255,255,255,0.03); }
+  .bar { height:100%; width:0%; background: linear-gradient(90deg,#ff4d4d,#ffb86b); box-shadow:0 8px 20px rgba(255,40,40,0.06); transition:width 0.2s linear; }
+  .percent { width:80px; text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+
+  /* terminal */
+  .terminal { margin-top:18px; background: linear-gradient(180deg, rgba(0,0,0,0.55), rgba(0,0,0,0.45)); border-radius:8px; padding:18px; color:#d6f3ff; height:300px; overflow:auto; box-shadow: inset 0 2px 0 rgba(255,255,255,0.02); border:1px solid rgba(0,0,0,0.6); font-size:13px; line-height:1.35; }
+  .line { white-space:pre-wrap; font-family:inherit; }
+  .muted { color:#9aa7b0; }
+  .alert { color:#ff9b9b; font-weight:700; text-shadow:0 2px 12px rgba(255,0,0,0.08); }
+
+  /* red lock table */
+  .files { display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-top:14px; }
+  .file { background:var(--glass); border-radius:8px; padding:10px; display:flex; gap:8px; align-items:center; }
+  .file .name { font-size:13px; flex:1; color:#fff; }
+  .file .status { font-size:12px; color:#ff8b8b; font-weight:700; }
+
+  /* CTA */
+  .controls { display:flex; gap:10px; margin-top:16px; }
+  .bigbtn {
+    -webkit-appearance:none; border:0; padding:12px 18px; border-radius:10px; font-weight:800; cursor:pointer; letter-spacing:1px;
+    box-shadow:0 12px 30px rgba(0,0,0,0.6), inset 0 -4px 0 rgba(0,0,0,0.2);
+  }
+  .activate { background: linear-gradient(180deg, #ff2b2b, #c91b1b); color:#fff; font-size:16px; }
+  .abort { background: linear-gradient(180deg, #2b2b2b, #141414); color:#ffa8a8; border:1px solid rgba(255,80,80,0.06); }
+
+  /* full-screen red pulse when critical */
+  .critical {
+    position:fixed; inset:0; pointer-events:none; opacity:0; transition:opacity 0.3s;
+    background: radial-gradient(circle at 50% 50%, rgba(255,0,0,0.08), rgba(0,0,0,0.0) 40%);
+    mix-blend-mode:overlay;
+  }
+  .critical.active { opacity:1; animation: pulse 1s infinite alternate; }
+  @keyframes pulse { from{filter:blur(0px)} to{filter:blur(6px) saturate(1.2)} }
+
+  /* small footer */
+  .foot { font-size:12px; color:#8c8c8c; margin-top:10px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+
+  /* mobile fixes */
+  @media (max-width:720px){
+    .files{ grid-template-columns: repeat(1,1fr); }
+    .terminal { height:220px; font-size:12px; }
+  }
+</style>
+</head>
+<body>
+  <div class="center">
+    <div class="panel" role="main" aria-live="polite">
+      <div class="status-row">
+        <div>
+          <h1 class="glitch" data-text="SYSTEM HACKED">SYSTEM HACKED</h1>
+          <div class="meta">Kernel: <span id="kernel">v5.18.9-ENCRYPT</span> • Host: <span id="host">workstation-41</span></div>
+        </div>
+        <div style="text-align:right">
+          <div class="meta">Session ID: <strong id="sid">—</strong></div>
+          <div class="meta">Detected: <strong id="detectedAt">—</strong></div>
+        </div>
+      </div>
+
+      <div class="progress-wrap" aria-hidden="false">
+        <div class="progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bar" id="bar"></div></div>
+        <div class="percent" id="percent">0%</div>
+      </div>
+
+      <div class="terminal" id="terminal" tabindex="0" aria-label="system console output">
+        <div class="line muted">[system] awaiting command...</div>
+      </div>
+
+      <div class="files" id="files">
+        <!-- generated file items -->
+      </div>
+
+      <div class="controls">
+        <button class="bigbtn activate" id="activateBtn">INJECT</button>
+        <button class="bigbtn abort" id="abortBtn" disabled>ESCAPE</button>
+        <div style="flex:1"></div>
+        <div class="meta foot">Active ransomeware / visit site to pay ransom</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="critical" id="critical"></div>
+
+<script>
+/* Scary System Breach Simulation
+   - Click ACTIVATE SCAN to start audio + animations (browser requires user gesture for audio).
+   - ABORT stops everything immediately.
+*/
+(() => {
+  const activate = document.getElementById('activateBtn');
+  const abort = document.getElementById('abortBtn');
+  const terminal = document.getElementById('terminal');
+  const bar = document.getElementById('bar');
+  const percentEl = document.getElementById('percent');
+  const sid = document.getElementById('sid');
+  const detectedAt = document.getElementById('detectedAt');
+  const filesWrap = document.getElementById('files');
+  const critical = document.getElementById('critical');
+
+  let audioCtx, rumbleGain, alarmInterval, scanInterval, typedTimeouts = [], progress=0, running=false;
+
+  // random helpers
+  const rand = (min,max) => Math.floor(Math.random()*(max-min+1))+min;
+  const now = () => new Date().toLocaleString();
+  sid.textContent = Math.random().toString(36).slice(2,12).toUpperCase();
+  detectedAt.textContent = now();
+
+  // seed a few fake filenames
+  const sampleNames = [
+    "photos/family_vacation.jpg","documents/taxes_2024.pdf","projects/secret_design.dwg",
+    "desktop/notes.txt","db/backups/backup-2025-03-01.sql","music/favorite.mp3",
+    "VIDEOS/clip001.mp4","private/will.docx","wallet/keys.json","ssh/id_rsa"
+  ];
+
+  function populateFiles(){
+    filesWrap.innerHTML='';
+    for(let i=0;i<9;i++){
+      const name = sampleNames[rand(0,sampleNames.length-1)] + (Math.random()>0.6 ? `.${rand(1,999)}enc` : '');
+      const status = Math.random()>0.6 ? "ENCRYPTED" : (Math.random()>0.85 ? "LOCKED" : "OK");
+      const el = document.createElement('div'); el.className='file';
+      el.innerHTML = `<div class="name">${name}</div><div class="status">${status}</div>`;
+      filesWrap.appendChild(el);
+    }
+  }
+  populateFiles();
+
+  // typewriter output
+  function type(line, cls='') {
+    const div = document.createElement('div');
+    div.className = 'line ' + cls;
+    terminal.appendChild(div);
+    let i=0;
+    function step(){
+      if(i<=line.length){
+        div.textContent = line.slice(0,i);
+        terminal.scrollTop = terminal.scrollHeight;
+        i++;
+        typedTimeouts.push(setTimeout(step, 12 + Math.random()*40));
+      }
+    }
+    step();
+  }
+
+  function clearTyped(){
+    typedTimeouts.forEach(t=>clearTimeout(t));
+    typedTimeouts = [];
+  }
+
+  // audio setup - rumble + beeps
+  function initAudio(){
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    // rumble oscillator
+    const osc = audioCtx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = 36; // low rumble
+    rumbleGain = audioCtx.createGain();
+    rumbleGain.gain.value = 0; // silence until we ramp
+    osc.connect(rumbleGain);
+    rumbleGain.connect(audioCtx.destination);
+    osc.start();
+
+    // alarm beeps (triggered by interval)
+    alarmInterval = null;
+  }
+
+  function startRumble(){
+    if(!audioCtx) initAudio();
+    // fade in subtle rumble
+    rumbleGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    rumbleGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    rumbleGain.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime + 2.2);
+  }
+
+  function stopRumble(){
+    if(!rumbleGain) return;
+    rumbleGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    rumbleGain.gain.setValueAtTime(rumbleGain.gain.value || 0.001, audioCtx.currentTime);
+    rumbleGain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.8);
+  }
+
+  function beepOnce(f=880, dur=0.12){
+    if(!audioCtx) return;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = 'sine';
+    o.frequency.value = f;
+    g.gain.value = 0.0001;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.16, audioCtx.currentTime + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    setTimeout(()=>{ o.stop(); o.disconnect(); g.disconnect(); }, (dur+0.05)*1000);
+  }
+
+  function startAlarmPulse(){
+    if(alarmInterval) clearInterval(alarmInterval);
+    alarmInterval = setInterval(()=> {
+      // rapid triple beep cluster
+      beepOnce(rand(640,980), 0.08);
+      setTimeout(()=>beepOnce(rand(640,980), 0.08), 120);
+      setTimeout(()=>beepOnce(rand(640,980), 0.08), 260);
+    }, Math.max(500, 1800 - progress*10));
+  }
+
+  function stopAlarmPulse(){
+    if(alarmInterval) { clearInterval(alarmInterval); alarmInterval=null; }
+  }
+
+  // main scan logic
+  function startScan(){
+    if(running) return;
+    running = true;
+    activate.disabled = true;
+    abort.disabled = false;
+    populateFiles();
+    startRumble();
+    startAlarmPulse();
+
+    const messages = [
+      "[init] kernel modules verifying...",
+      "[ok] vulnerable memory map read",
+      "[warn] anomaly inejected in /home/user/.ssh",
+      "[scan] enumerating open sockets...",
+      "[!] unauthorized remote session: 185.242.34." + rand(1,255),
+      "[decrypt] signature mismatch on file: projects/secret_design.dwg",
+      "[!] EPOCH: sequence unauthorized privilege escalation attempt",
+      "[sys] sabotaging containment (fg) ...",
+      "[fail] quarantine failed - administrator access granted",
+      "[!] ENCRYPTION MODULE LOADED: /usr/lib/crypt/syscore",
+      "[!] DISK IO spike: writing sectors 0x" + (Math.floor(Math.random()*1e8)).toString(16),
+      "[alert] lateral movement detected -> network: corp-net/vlan" + rand(1,99),
+      "[!] CRITICAL: BACKUP TARGETS COMPROMISED",
+      "[!] RANSOM: keyfile created at /tmp/KEY_" + Math.random().toString(36).slice(2,10)
+    ];
+
+    // stream messages and progress together
+    let msgIndex=0;
+    scanInterval = setInterval(()=>{
+      if(msgIndex < messages.length){
+        type(messages[msgIndex], msgIndex>6?'alert':'');
+        msgIndex++;
+      } else {
+        // inject dynamic panic lines
+        const dynamic = [
+          `[system] writing file: /home/user/${["photos","docs","vault"][rand(0,2)]}/payload_${rand(1000,9999)}.enc`,
+          `[net] outbound connection: ${rand(10,255)}.${rand(0,255)}.${rand(0,255)}.${rand(0,255)}:443`,
+          `[fs] ${["corrupting","encrypting","shredding"][rand(0,2)]} ${rand(1,32)} files...`
+        ];
+        type(dynamic[rand(0,dynamic.length-1)], 'alert');
+      }
+
+      progress += rand(3,9);
+      if(progress>100) progress = 100;
+      bar.style.width = progress + '%';
+      percentEl.textContent = progress + '%';
+
+      // occasionally change file tile status
+      if(Math.random() > 0.6){
+        const tiles = filesWrap.querySelectorAll('.file .status');
+        if(tiles.length){
+          const idx = rand(0, tiles.length-1);
+          tiles[idx].textContent = (Math.random()>0.6 ? 'ENCRYPTED' : 'LOCKED');
+        }
+      }
+
+      // at high progress, go critical
+      if(progress >= 70) {
+        critical.classList.add('active');
+      }
+      if(progress >= 95) {
+        // final meltdown sequence
+        type("[!!] FINALIZING PAYLOAD... TRIGGERING FILE LOCKS", 'alert');
+        beepOnce(220, 0.9); // low heavy thump
+        // quick flash / more intense alarm
+        startAlarmPulse();
+      }
+
+      if(progress >= 100) {
+        type("[!!] ALL TARGETS ENCRYPTED. RANSOM FILE: /tmp/RANSOM-DECRYPT.txt", 'alert');
+        clearInterval(scanInterval);
+        scanInterval = null;
+        // intensify visuals a bit
+        document.body.style.filter = 'saturate(1.1) contrast(1.05)';
+        // keep rumble and alarm running until user aborts
+      }
+    }, 900);
+  }
+
+  function stopAll(){
+    running = false;
+    activate.disabled = false;
+    abort.disabled = true;
+    clearInterval(scanInterval); scanInterval=null;
+    stopAlarmPulse();
+    stopRumble();
+    critical.classList.remove('active');
+    // slow down visuals
+    document.body.style.filter = '';
+    // update terminal
+    type("[system] scan aborted by operator", 'muted');
+    progress = 0;
+    bar.style.width = '0%';
+    percentEl.textContent = '0%';
+    // clear dynamic files and re-seed
+    populateFiles();
+    // stop audio context if exists (close to free resources)
+    if(audioCtx){
+      audioCtx.suspend && audioCtx.suspend();
+      // do not close fully to avoid permission issues; will resume on new start
+    }
+  }
+
+  // activation click handler
+  activate.addEventListener('click', async () => {
+    if(running) return;
+    // resume audio context on user gesture
+    if(!audioCtx) initAudio();
+    try { await audioCtx.resume(); } catch(e){ /* ignore */ }
+    type("[system] user-initiated scan start", 'muted');
+    startScan();
+  });
+
+  abort.addEventListener('click', () => stopAll());
+
+  // keyboard shortcut: press "A" to abort quickly
+  window.addEventListener('keydown', (e) => {
+    if(e.key.toLowerCase() === 'a') stopAll();
+    if(e.key === 'Enter' && !running) activate.click();
+  });
+
+  // accessibility: focus terminal and show initial guidance
+  setTimeout(()=> {
+    type("[hint] press ENTER or click 'ACTIVATE SCAN' to begin.", 'muted');
+    type("[hint] press 'A' or click ABORT to stop all activity.", 'muted');
+  }, 200);
+
+})();
+</script>
+</body>
+</html>
